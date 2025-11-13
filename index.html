@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TripTrak Budget</title>
+    <!-- 1. Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Chart.js for graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 3. Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Simple transition for modal */
+        .modal {
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+        .modal-content {
+            transition: transform 0.25s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <!-- ===== HEADER ===== -->
+    <header class="bg-white shadow-md sticky top-0 z-40">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo/Title -->
+                <div class="flex items-center space-x-2">
+                    <svg class="h-8 w-8 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 4.99h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" />
+                    </svg>
+                    <h1 class="text-xl font-bold text-gray-800">TripTrak Budget</h1>
+                </div>
+
+                <!-- Navigation -->
+                <nav class="hidden md:flex space-x-2">
+                    <button id="nav-tracker" class="nav-button inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-3 py-2 hover:bg-gray-100 font-semibold bg-gray-200">
+                        <i data-lucide="file-text" class="h-4 w-4 mr-2"></i>
+                        Expense Tracker
+                    </button>
+                    <button id="nav-dashboard" class="nav-button inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-3 py-2 hover:bg-gray-100">
+                        <i data-lucide="trending-up" class="h-4 w-4 mr-2"></i>
+                        Dashboard
+                    </button>
+                </nav>
+
+                <!-- Actions -->
+                <div class="flex items-center space-x-2">
+                    <button id="import-button" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-3 border border-gray-300 bg-white hover:bg-gray-100 text-gray-800">
+                        <i data-lucide="upload" class="h-4 w-4 mr-1.5"></i>
+                        Import
+                    </button>
+                    <button id="export-button" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-3 border border-gray-300 bg-white hover:bg-gray-100 text-gray-800">
+                        <i data-lucide="download" class="h-4 w-4 mr-1.5"></i>
+                        Export
+                    </button>
+                    <input type="file" id="import-file" accept="application/json" class="hidden">
+                </div>
+            </div>
+            
+            <!-- Mobile Navigation -->
+            <div class="md:hidden flex justify-center space-x-2 pb-3">
+                <button id="nav-tracker-mobile" class="nav-button-mobile w-full inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-3 py-2 hover:bg-gray-100 font-semibold bg-gray-200">
+                    <i data-lucide="file-text" class="h-4 w-4 mr-2"></i>
+                    Tracker
+                </button>
+                <button id="nav-dashboard-mobile" class="nav-button-mobile w-full inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-3 py-2 hover:bg-gray-100">
+                    <i data-lucide="trending-up" class="h-4 w-4 mr-2"></i>
+                    Dashboard
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="container mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <!-- Trip Manager -->
+        <div class="rounded-lg border border-gray-200 bg-white text-gray-900 shadow-sm mb-6">
+            <div class="p-4 flex flex-col sm:flex-row items-center justify-between space-y-4 sm:space-y-0">
+                <div class="flex items-center space-x-3 w-full sm:w-auto">
+                    <i data-lucide="calendar" class="h-6 w-6 text-blue-600"></i>
+                    <select id="trip-select" class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm min-w-[200px]">
+                        <option value="">Select a Trip</option>
+                        <!-- Trip options will be populated by JS -->
+                    </select>
+                </div>
+                <button id="new-trip-button" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 w-full sm:w-auto">
+                    <i data-lucide="plus" class="h-4 w-4 mr-2"></i>
+                    New Trip
+                </button>
+            </div>
+        </div>
+
+        <!-- Page Content Area -->
+        <div id="page-content">
+            <!-- Content (Tracker or Dashboard) will be injected here by JS -->
+        </div>
+
+    </main>
+    
+    <!-- ===== NEW TRIP MODAL ===== -->
+    <div id="new-trip-modal" class="modal fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 hidden visibility-hidden opacity-0">
+        <div class="modal-content relative z-50 w-full max-w-lg rounded-lg bg-white p-6 shadow-xl scale-95 opacity-0">
+            <button id="close-modal-button" class="absolute top-4 right-4 rounded-full h-10 w-10 inline-flex items-center justify-center hover:bg-gray-100">
+                <i data-lucide="x" class="h-4 w-4"></i>
+            </button>
+            
+            <div class="mb-4">
+                <h2 class="text-lg font-semibold text-gray-900">Create a New Trip</h2>
+                <p class="text-sm text-gray-600">Enter the details for your new trip to start tracking expenses.</p>
+            </div>
+            
+            <form id="new-trip-form" class="space-y-4">
+                <div>
+                    <label for="tripName" class="text-sm font-medium leading-none text-gray-700">Trip Name</label>
+                    <input id="tripName" type="text" placeholder="e.g., Summer in Italy" required class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm mt-1">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="startDate" class="text-sm font-medium leading-none text-gray-700">Start Date</label>
+                        <input id="startDate" type="date" required class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm mt-1">
+                    </div>
+                    <div>
+                        <label for="endDate" class="text-sm font-medium leading-none text-gray-700">End Date</label>
+                        <input id="endDate" type="date" required class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm mt-1">
+                    </div>
+                </div>
+                <div>
+                    <label for="budget" class="text-sm font-medium leading-none text-gray-700">Budget (EUR)</label>
+                    <input id="budget" type="number" min="0" step="0.01" placeholder="2000" required class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm mt-1">
+                </div>
+                
+                <div class="mt-6 flex justify-end space-x-2">
+                    <button id="cancel-modal-button" type="button" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 py-2 border border-gray-300 bg-white hover:bg-gray-100 text-gray-800">
+                        Cancel
+                    </button>
+                    <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700">
+                        Create Trip
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- ===== JAVASCRIPT LOGIC ===== -->
+    <script type="module">
+        // --- STATE MANAGEMENT ---
+        let state = {
+            trips: {},
+            expenses: {},
+            selectedTripId: null,
+            currentPage: 'tracker',
+        };
+        
+        // Expense types definition
+        const expenseTypes = [
+            { value: 'Flights', label: 'Flights', icon: 'plane' },
+            { value: 'Hotel', label: 'Hotel', icon: 'hotel' },
+            { value: 'Food', label: 'Food', icon: 'utensils' },
+            { value: 'Local Travel', label: 'Local Travel', icon: 'train' },
+            { value: 'Other', label: 'Other', icon: 'dollar-sign' },
+        ];
+        
+        // Chart.js instance
+        let spendingChart = null;
+
+        // --- DOM SELECTORS ---
+        const pageContent = document.getElementById('page-content');
+        const tripSelect = document.getElementById('trip-select');
+        const newTripButton = document.getElementById('new-trip-button');
+        const newTripModal = document.getElementById('new-trip-modal');
+        const newTripModalContent = newTripModal.querySelector('.modal-content');
+        const closeModalButton = document.getElementById('close-modal-button');
+        const cancelModalButton = document.getElementById('cancel-modal-button');
+        const newTripForm = document.getElementById('new-trip-form');
+        const navButtons = document.querySelectorAll('.nav-button');
+        const navButtonsMobile = document.querySelectorAll('.nav-button-mobile');
+        const exportButton = document.getElementById('export-button');
+        const importButton = document.getElementById('import-button');
+        const importFileInput = document.getElementById('import-file');
+
+        // --- HELPER FUNCTIONS ---
+        const formatCurrency = (amount) => {
+            return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount);
+        };
+
+        const formatDate = (dateString) => {
+            if (!dateString) return 'N/A';
+            // FIX: Parse date string as UTC to avoid timezone shift
+            const parts = dateString.split('-').map(Number);
+            const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+            return date.toLocaleDateString('en-CA', { timeZone: 'UTC' });
+        };
+        
+        const getExpenseIconHTML = (type, sizeClass = 'h-5 w-5') => {
+            const iconName = expenseTypes.find(e => e.value === type)?.icon || 'dollar-sign';
+            return `<i data-lucide="${iconName}" class="${sizeClass}"></i>`;
+        };
+        
+        const getTodayDateString = () => new Date().toISOString().split('T')[0];
+
+        // --- LOCAL STORAGE ---
+        function loadState() {
+            try {
+                const savedTrips = localStorage.getItem('tripTrak_trips');
+                const savedExpenses = localStorage.getItem('tripTrak_expenses');
+                const lastSelectedTripId = localStorage.getItem('tripTrak_lastSelectedTripId');
+
+                const newTrips = savedTrips ? JSON.parse(savedTrips) : {};
+                const newExpenses = savedExpenses ? JSON.parse(savedExpenses) : {};
+                let newSelectedTripId = null;
+
+                if (lastSelectedTripId && newTrips[lastSelectedTripId]) {
+                    newSelectedTripId = lastSelectedTripId;
+                }
+                
+                setState({ 
+                    trips: newTrips, 
+                    expenses: newExpenses, 
+                    selectedTripId: newSelectedTripId,
+                    currentPage: state.currentPage // Keep current page
+                });
+                
+            } catch (error) {
+                console.error("Failed to load data from localStorage", error);
+            }
+        }
+        
+        function saveTrips(trips) {
+            try {
+                localStorage.setItem('tripTrak_trips', JSON.stringify(trips));
+            } catch (error) {
+                console.error("Failed to save trips", error);
+            }
+        }
+        
+        function saveExpenses(expenses) {
+            try {
+                localStorage.setItem('tripTrak_expenses', JSON.stringify(expenses));
+            } catch (error) {
+                console.error("Failed to save expenses", error);
+            }
+        }
+        
+        function saveSelectedTripId(tripId) {
+            try {
+                if(tripId) {
+                    localStorage.setItem('tripTrak_lastSelectedTripId', tripId);
+                } else {
+                    localStorage.removeItem('tripTrak_lastSelectedTripId');
+                }
+            } catch (error) {
+                console.error("Failed to save selected trip ID", error);
+            }
+        }
+
+        // --- STATE SETTER ---
+        function setState(newState) {
+            // Shallow merge new state into old state
+            state = { ...state, ...newState };
+            
+            // Persist relevant parts to localStorage
+            if (newState.trips) saveTrips(newState.trips);
+            if (newState.expenses) saveExpenses(newState.expenses);
+            if (newState.hasOwnProperty('selectedTripId')) saveSelectedTripId(newState.selectedTripId);
+            
+            // Re-render the application
+            render();
+        }
+
+        // --- RENDER FUNCTIONS ---
+        
+        function render() {
+            renderTripManager();
+            renderNav();
+            renderPageContent();
+            renderHeaderControls(); // Add this line
+            
+            // Re-initialize icons after DOM is updated
+            lucide.createIcons();
+        }
+        
+        function renderHeaderControls() {
+            const { selectedTripId } = state;
+            exportButton.disabled = !selectedTripId;
+            exportButton.classList.toggle('opacity-50', !selectedTripId);
+            exportButton.classList.toggle('cursor-not-allowed', !selectedTripId);
+        }
+        
+        function renderTripManager() {
+            const { trips, selectedTripId } = state;
+            tripSelect.innerHTML = '<option value="" disabled>Select a Trip</option>';
+            
+            Object.entries(trips).forEach(([id, trip]) => {
+                const option = document.createElement('option');
+                option.value = id;
+                option.textContent = `${trip.name} (${formatDate(trip.startDate)} - ${formatDate(trip.endDate)})`;
+                option.selected = (id === selectedTripId);
+                tripSelect.appendChild(option);
+            });
+            
+            if (!selectedTripId) {
+                tripSelect.value = "";
+            }
+        }
+        
+        function renderNav() {
+            const { currentPage } = state;
+            
+            [...navButtons, ...navButtonsMobile].forEach(btn => {
+                btn.classList.remove('font-semibold', 'bg-gray-200');
+                btn.classList.add('hover:bg-gray-100');
+            });
+            
+            document.getElementById(`nav-${currentPage}`).classList.add('font-semibold', 'bg-gray-200');
+            document.getElementById(`nav-${currentPage}-mobile`).classList.add('font-semibold', 'bg-gray-200');
+        }
+
+        function renderPageContent() {
+            const { currentPage, selectedTripId, trips, expenses } = state;
+            
+            const currentTrip = selectedTripId ? trips[selectedTripId] : null;
+            const currentExpenses = selectedTripId ? expenses[selectedTripId] || [] : [];
+            
+            if (currentPage === 'tracker') {
+                pageContent.innerHTML = renderExpenseTracker(currentTrip, currentExpenses);
+                // Add event listeners for the newly created tracker elements
+                if (currentTrip) {
+                    document.getElementById('add-expense-form').addEventListener('submit', handleAddExpense);
+                    document.querySelectorAll('.delete-expense-btn').forEach(btn => {
+                        btn.addEventListener('click', () => handleDeleteExpense(btn.dataset.id));
+                    });
+                }
+            } else if (currentPage === 'dashboard') {
+                pageContent.innerHTML = renderDashboard(currentTrip, currentExpenses);
+                // Render the chart
+                if (currentTrip) {
+                    renderDashboardChart(currentTrip, currentExpenses);
+                }
+            }
+        }
+        
+        function renderExpenseTracker(currentTrip, expenses) {
+            if (!currentTrip) {
+                return `
+                <div class="rounded-lg border border-gray-200 bg-white text-gray-900 shadow-sm">
+                    <div class="p-6 text-center">
+                        <p class="text-gray-600">Please select or create a trip to start tracking expenses.</p>
+                    </div>
+                </div>`;
+            }
+            
+            const expenseTypesOptions = expenseTypes
+                .map(type => `<option value="${type.value}">${type.label}</option>`)
+                .join('');
+            
+            const sortedExpenses = [...expenses].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            const expenseRows = sortedExpenses.length === 0
+                ? `<tr><td colspan="5" class="p-4 text-center text-gray-500">No expenses logged yet.</td></tr>`
+                : sortedExpenses.map(exp => `
+                    <tr class="border-b transition-colors hover:bg-gray-100/50">
+                        <td class="p-4 align-middle">${formatDate(exp.date)}</td>
+                        <td class="p-4 align-middle font-medium">${exp.name}</td>
+                        <td class="p-4 align-middle">
+                            <span class="flex items-center">
+                                ${getExpenseIconHTML(exp.type, 'h-5 w-5')}
+                                <span class="ml-2">${exp.type}</span>
+                            </span>
+                        </td>
+                        <td class="p-4 align-middle text-right">${formatCurrency(exp.amount)}</td>
+                        <td class="p-4 align-middle text-right">
+                            <button data-id="${exp.id}" class="delete-expense-btn h-10 w-10 inline-flex items-center justify-center text-red-600 hover:text-red-700 hover:bg-red-100 rounded-md">
+                                <i data-lucide="trash-2" class="h-4 w-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+
+            return `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Add Expense Form -->
+                <div class="lg:col-span-1 rounded-lg border border-gray-200 bg-white text-gray-900 shadow-sm">
+                    <div class="flex flex-col space-y-1.5 p-6">
+                        <h3 class="text-lg font-semibold">Add New Expense</h3>
+                        <p class="text-sm text-gray-600">Log a new expense for "${currentTrip.name}"</p>
+                    </div>
+                    <div class="p-6 pt-0">
+                        <form id="add-expense-form" class="space-y-4">
+                            <div>
+                                <label for="expName" class="text-sm font-medium">Expense Name</label>
+                                <input id="expName" type="text" placeholder="e.g., Dinner at Trattoria" required class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm mt-1">
+                            </div>
+                            <div>
+                                <label for="expType" class="text-sm font-medium">Type</label>
+                                <select id="expType" required class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm mt-1">
+                                    ${expenseTypesOptions}
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="expAmount" class="text-sm font-medium">Amount (EUR)</label>
+                                    <input id="expAmount" type="number" min="0.01" step="0.01" placeholder="25.50" required class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm mt-1">
+                                </div>
+                                <div>
+                                    <label for="expDate" class="text-sm font-medium">Date</label>
+                                    <input id="expDate" type="date" value="${getTodayDateString()}" required class="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm mt-1">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full inline-flex items-center justify-center rounded-md text-sm font-medium h-10 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700">
+                                <i data-lucide="plus" class="h-4 w-4 mr-2"></i>
+                                Add Expense
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Expense List -->
+                <div class="lg:col-span-2 rounded-lg border border-gray-200 bg-white text-gray-900 shadow-sm">
+                    <div class="flex flex-col space-y-1.5 p-6">
+                        <h3 class="text-lg font-semibold">Expense List</h3>
+                        <p class="text-sm text-gray-600">All expenses for "${currentTrip.name}"</p>
+                    </div>
+                    <div class="p-6 pt-0">
+                        <div class="w-full overflow-auto">
+                            <table class="w-full text-sm">
+                                <thead class="[&_tr]:border-b">
+                                    <tr class="border-b">
+                                        <th class="h-12 px-4 text-left align-middle font-medium text-gray-600">Date</th>
+                                        <th class="h-12 px-4 text-left align-middle font-medium text-gray-600">Name</th>
+                                        <th class="h-12 px-4 text-left align-middle font-medium text-gray-600">Type</th>
+                                        <th class="h-12 px-4 text-left align-middle font-medium text-gray-600 text-right">Amount</th>
+                                        <th class="h-12 px-4 text-left align-middle font-medium text-gray-600 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${expenseRows}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+        
+        function renderDashboard(currentTrip, expenses) {
+            if (!currentTrip) {
+                return `
+                <div class="rounded-lg border border-gray-200 bg-white text-gray-900 shadow-sm">
+                    <div class="p-6 text-center">
+                        <p class="text-gray-600">Please select a trip to view the dashboard.</p>
+                    </div>
+                </div>`;
+            }
+            
+            const { totalSpent, totalLeft, remainingDays, amountLeftPerDay } = calculateDashboardData(currentTrip, expenses);
+
+            return `
+            <div class="space-y-6">
+                <!-- Stat Cards -->
+                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    ${StatCard("Total Budget", formatCurrency(currentTrip.budget), "Your approved spending limit.", "euro")}
+                    ${StatCard("Total Spent", formatCurrency(totalSpent), `${((totalSpent / currentTrip.budget) * 100).toFixed(0)}% of budget used`, "dollar-sign")}
+                    ${StatCard("Total Left", formatCurrency(totalLeft), totalLeft < 0 ? "You are over budget!" : "Amount remaining to spend.", "trending-up", totalLeft < 0 ? 'text-red-500' : 'text-green-500')}
+                    ${StatCard("Left Per Day", formatCurrency(amountLeftPerDay), `Based on ${remainingDays} remaining day(s).`, "calendar")}
+                </div>
+
+                <!-- Chart -->
+                <div class="rounded-lg border border-gray-200 bg-white text-gray-900 shadow-sm">
+                    <div class="flex flex-col space-y-1.5 p-6">
+                        <h3 class="text-lg font-semibold">Cumulative Spending</h3>
+                        <p class="text-sm text-gray-600">Your spending over the course of the trip.</p>
+                    </div>
+                    <div class="p-6 pt-0 h-[400px] w-full pr-6">
+                        <canvas id="spendingChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            `;
+        }
+        
+        function StatCard(title, value, description, icon, iconClass = '') {
+            return `
+            <div class="rounded-lg border border-gray-200 bg-white text-gray-900 shadow-sm">
+                <div class="flex flex-row items-center justify-between space-y-0 pb-2 p-6">
+                    <h3 class="text-sm font-medium">${title}</h3>
+                    <div class="text-gray-500 ${iconClass}">
+                        <i data-lucide="${icon}" class="h-5 w-5"></i>
+                    </div>
+                </div>
+                <div class="p-6 pt-0">
+                    <div class="text-2xl font-bold">${value}</div>
+                    <p class="text-xs text-gray-600">${description}</p>
+                </div>
+            </div>
+            `;
+        }
+
+        // --- DASHBOARD & CHART LOGIC ---
+        function calculateDashboardData(currentTrip, expenses) {
+            if (!currentTrip) {
+                return { totalSpent: 0, totalLeft: 0, remainingDays: 0, amountLeftPerDay: 0, chartData: [] };
+            }
+
+            const { budget, startDate, endDate } = currentTrip;
+            
+            const totalSpent = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+            const totalLeft = budget - totalSpent;
+
+            const dayMs = 1000 * 60 * 60 * 24;
+            const now = new Date();
+            
+            // --- FIX: Parse date strings as UTC ---
+            const startParts = startDate.split('-').map(Number);
+            const tripStart = new Date(Date.UTC(startParts[0], startParts[1] - 1, startParts[2]));
+            
+            const endParts = endDate.split('-').map(Number);
+            const tripEnd = new Date(Date.UTC(endParts[0], endParts[1] - 1, endParts[2]));
+            // --- End Fix ---
+
+            // Set local `now` to midnight, but our trip dates are already UTC midnight
+            now.setHours(0, 0, 0, 0);
+            
+            let remainingDays = 0;
+            if (now > tripEnd) {
+                remainingDays = 0;
+            } else {
+                const effectiveStartDate = now < tripStart ? tripStart : now;
+                const diffTime = tripEnd.getTime() - effectiveStartDate.getTime();
+                remainingDays = Math.ceil(diffTime / dayMs) + 1;
+            }
+            
+            const amountLeftPerDay = (remainingDays > 0) ? (totalLeft / remainingDays) : 0;
+
+            const chartData = [];
+            const dailySpending = {};
+            let preTripSpending = 0;
+
+            // --- FIX: Use the UTC dates directly ---
+            const tripStartDate = tripStart;
+            const tripEndDate = tripEnd;
+            // --- End Fix ---
+
+            for (const exp of expenses) {
+                // --- FIX: Parse expense date as UTC ---
+                const expParts = exp.date.split('-').map(Number);
+                const expDateUTC = new Date(Date.UTC(expParts[0], expParts[1] - 1, expParts[2]));
+                // --- End Fix ---
+
+                if (expDateUTC < tripStartDate) {
+                    preTripSpending += exp.amount;
+                } else if (expDateUTC <= tripEndDate) {
+                    const dateString = expDateUTC.toISOString().split('T')[0];
+                    dailySpending[dateString] = (dailySpending[dateString] || 0) + exp.amount;
+                }
+            }
+
+            let cumulative = 0;
+            if (tripStartDate.getTime() <= tripEndDate.getTime()) {
+                for (let d = new Date(tripStartDate.getTime()); d <= tripEndDate; d.setUTCDate(d.getUTCDate() + 1)) {
+                    const dateString = d.toISOString().split('T')[0];
+                    
+                    if (d.getTime() === tripStartDate.getTime()) {
+                        cumulative += preTripSpending;
+                    }
+                    
+                    cumulative += dailySpending[dateString] || 0;
+                    
+                    chartData.push({
+                        date: dateString,
+                        cumulativeSpending: cumulative,
+                        budget: budget,
+                    });
+                }
+            }
+
+            return { totalSpent, totalLeft, remainingDays, amountLeftPerDay, chartData };
+        }
+        
+        function renderDashboardChart(currentTrip, expenses) {
+            const { chartData } = calculateDashboardData(currentTrip, expenses);
+            const ctx = document.getElementById('spendingChart')?.getContext('2d');
+            if (!ctx) return;
+            
+            if (spendingChart) {
+                spendingChart.destroy();
+            }
+            
+            // --- FIX: Parse chart labels as UTC dates ---
+            const labels = chartData.map(d => {
+                const parts = d.date.split('-').map(Number);
+                const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+                return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+            });
+            // --- End Fix ---
+            const cumulativeData = chartData.map(d => d.cumulativeSpending);
+            const budgetData = chartData.map(d => d.budget);
+            
+            spendingChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Cumulative Spending',
+                            data: cumulativeData,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.1,
+                            pointRadius: 2,
+                            pointBackgroundColor: '#3b82f6',
+                            pointHitRadius: 10,
+                        },
+                        {
+                            label: 'Budget',
+                            data: budgetData,
+                            borderColor: '#dc2626',
+                            borderDash: [4, 4],
+                            fill: false,
+                            pointRadius: 0,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: (value) => `€${value}`
+                            },
+                            grid: {
+                                color: '#e0e0e0',
+                                strokeDashArray: [3, 3]
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    return `${context.dataset.label}: ${formatCurrency(context.raw)}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // --- EVENT HANDLERS ---
+        
+        function handleSelectTrip(e) {
+            setState({ selectedTripId: e.target.value });
+        }
+        
+        function handleNavClick(page) {
+            setState({ currentPage: page });
+        }
+        
+        function openModal() {
+            newTripModal.classList.remove('hidden');
+            setTimeout(() => {
+                newTripModal.classList.remove('visibility-hidden', 'opacity-0');
+                newTripModalContent.classList.remove('scale-95', 'opacity-0');
+            }, 10);
+        }
+        
+        function closeModal() {
+            newTripModal.classList.add('opacity-0');
+            newTripModalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                newTripModal.classList.add('hidden', 'visibility-hidden');
+            }, 250);
+        }
+        
+        function handleAddTrip(e) {
+            e.preventDefault();
+            const name = document.getElementById('tripName').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const budget = parseFloat(document.getElementById('budget').value);
+            
+            if (name && startDate && endDate && budget) {
+                const tripId = `trip_${new Date().getTime()}`;
+                const newTrip = { name, startDate, endDate, budget };
+                
+                setState({
+                    trips: { ...state.trips, [tripId]: newTrip },
+                    expenses: { ...state.expenses, [tripId]: [] },
+                    selectedTripId: tripId // Automatically select new trip
+                });
+                
+                newTripForm.reset();
+                closeModal();
+            }
+        }
+        
+        function handleAddExpense(e) {
+            e.preventDefault();
+            const { selectedTripId, expenses } = state;
+            if (!selectedTripId) return;
+            
+            const name = document.getElementById('expName').value;
+            const type = document.getElementById('expType').value;
+            const amount = parseFloat(document.getElementById('expAmount').value);
+            const date = document.getElementById('expDate').value;
+            
+            if (name && type && amount && date) {
+                const newExpense = { id: `exp_${new Date().getTime()}`, name, type, amount, date };
+                const updatedExpenses = [...(expenses[selectedTripId] || []), newExpense];
+                
+                setState({
+                    expenses: { ...expenses, [selectedTripId]: updatedExpenses }
+                });
+                
+                document.getElementById('add-expense-form').reset();
+                // Set date back to today after reset
+                document.getElementById('expDate').value = getTodayDateString();
+            }
+        }
+        
+        function handleDeleteExpense(expenseId) {
+            const { selectedTripId, expenses } = state;
+            if (!selectedTripId) return;
+            
+            const updatedExpenses = expenses[selectedTripId].filter(exp => exp.id !== expenseId);
+            setState({
+                expenses: { ...expenses, [selectedTripId]: updatedExpenses }
+            });
+        }
+        
+        function handleExportData() {
+            const { selectedTripId, trips, expenses } = state;
+            if (!selectedTripId) {
+                console.error("No trip selected to export.");
+                return;
+            }
+
+            try {
+                const currentTrip = trips[selectedTripId];
+                const currentExpenses = expenses[selectedTripId] || [];
+                const dataToExport = { trip: currentTrip, expenses: currentExpenses };
+                
+                const dataStr = JSON.stringify(dataToExport, null, 2); // Pretty-print JSON
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                
+                // Sanitize trip name for filename
+                const safeTripName = currentTrip.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+                link.download = `trip_trak_${safeTripName}_backup_${new Date().toISOString().split('T')[0]}.json`;
+                
+                link.href = url;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error("Failed to export data", error);
+            }
+        }
+        
+        function handleImportClick() {
+            importFileInput.click();
+        }
+
+        function handleImportData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    // Check for the new per-trip format
+                    if (data.trip && Array.isArray(data.expenses)) {
+                        const newTripId = `trip_imported_${new Date().getTime()}`;
+                        const newTrip = data.trip;
+                        const newExpenses = data.expenses;
+                        
+                        setState({
+                            trips: { ...state.trips, [newTripId]: newTrip },
+                            expenses: { ...state.expenses, [newTripId]: newExpenses },
+                            selectedTripId: newTripId // Auto-select the newly imported trip
+                        });
+                    } else {
+                        console.error('Invalid import file format. Expected { trip: {...}, expenses: [...] }');
+                    }
+                } catch (error) {
+                    console.error('Failed to parse import file.', error);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = null; // Reset file input
+        }
+
+        // --- INITIALIZATION ---
+        function init() {
+            // Setup event listeners
+            tripSelect.addEventListener('change', handleSelectTrip);
+            newTripButton.addEventListener('click', openModal);
+            closeModalButton.addEventListener('click', closeModal);
+            cancelModalButton.addEventListener('click', closeModal);
+            newTripModal.addEventListener('click', (e) => {
+                if (e.target === newTripModal) closeModal();
+            });
+            newTripForm.addEventListener('submit', handleAddTrip);
+            
+            navButtons.forEach(btn => btn.addEventListener('click', () => handleNavClick(btn.id.split('-')[1])));
+            navButtonsMobile.forEach(btn => btn.addEventListener('click', () => handleNavClick(btn.id.split('-')[1])));
+            
+            exportButton.addEventListener('click', handleExportData);
+            importButton.addEventListener('click', handleImportClick);
+            importFileInput.addEventListener('change', handleImportData);
+
+            // Load initial state and render
+            loadState();
+        }
+
+        // Run app
+        document.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
